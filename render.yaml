@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: interview-prep
+    runtime: python
+    buildCommand: "./build.sh"
+    startCommand: "gunicorn interview_prep.wsgi:application"
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: interview-prep-db
+          property: connectionString
+      - key: PYTHON_VERSION
+        value: "3.12.0"
+
+databases:
+  - name: interview-prep-db
+    databaseName: interview_prep
+    user: interview_prep_user
+    plan: free
