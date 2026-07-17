@@ -1,0 +1,162 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard — DevPrep{% endblock %}
+
+{% block content %}
+<div class="page-wrap">
+
+  <!-- HERO -->
+  <div style="text-align:center;padding:48px 0 40px;">
+    <div style="display:inline-flex;align-items:center;gap:8px;background:rgba(99,102,241,0.1);border:1px solid rgba(99,102,241,0.3);border-radius:99px;padding:6px 16px;font-size:0.8rem;color:var(--accent);margin-bottom:20px;">
+      <i class="fa-solid fa-graduation-cap"></i> Interview Practice Platform
+    </div>
+    <h1 style="font-size:2.5rem;font-weight:800;line-height:1.2;margin-bottom:12px;">
+      Ace Your Next<br>
+      <span style="background:linear-gradient(135deg,#6366f1,#8b5cf6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Developer Interview</span>
+    </h1>
+    <p style="color:var(--muted);font-size:1.05rem;max-width:520px;margin:0 auto 32px;">
+      Practice Python, Django, algorithms, and Codility-style coding challenges. Get graded, track your strengths and weaknesses.
+    </p>
+  </div>
+
+  <!-- STATS ROW -->
+  {% if total_answered > 0 %}
+  <div class="grid-4" style="margin-bottom:32px;">
+    <div class="stat-box">
+      <span class="stat-num" style="color:var(--accent)">{{ total_sessions }}</span>
+      <span class="stat-label">Sessions Completed</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-num" style="color:var(--green)">{{ total_answered }}</span>
+      <span class="stat-label">Questions Answered</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-num" style="color:{% if overall_accuracy >= 70 %}var(--green){% elif overall_accuracy >= 50 %}var(--yellow){% else %}var(--red){% endif %}">{{ overall_accuracy }}%</span>
+      <span class="stat-label">Overall Accuracy</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-num" style="color:var(--blue)">{{ strengths|length }}</span>
+      <span class="stat-label">Strong Topics</span>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- STRENGTHS / WEAKNESSES -->
+  {% if strengths or weaknesses %}
+  <div class="grid-2" style="margin-bottom:32px;">
+    {% if strengths %}
+    <div class="card">
+      <h3 style="color:var(--green);margin-bottom:16px;font-size:0.95rem;display:flex;align-items:center;gap:8px;">
+        <i class="fa-solid fa-trophy"></i> Your Strengths
+      </h3>
+      {% for p in strengths %}
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
+        <span style="font-size:0.875rem;">{{ p.category.name }}</span>
+        <span style="color:var(--green);font-weight:700;font-size:0.875rem;">{{ p.accuracy }}%</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% if weaknesses %}
+    <div class="card">
+      <h3 style="color:var(--red);margin-bottom:16px;font-size:0.95rem;display:flex;align-items:center;gap:8px;">
+        <i class="fa-solid fa-dumbbell"></i> Needs Work
+      </h3>
+      {% for p in weaknesses %}
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
+        <span style="font-size:0.875rem;">{{ p.category.name }}</span>
+        <span style="color:var(--red);font-weight:700;font-size:0.875rem;">{{ p.accuracy }}%</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <!-- PRACTICE TRACKS -->
+  <div class="section-header">
+    <h2><i class="fa-solid fa-route" style="color:var(--accent)"></i> Choose Your Track</h2>
+    <p>Select the developer path you're interviewing for</p>
+  </div>
+  <div class="grid-3" style="margin-bottom:40px;">
+    {% for track in tracks %}
+    <div class="card" style="cursor:pointer;transition:border-color 0.2s,transform 0.2s;" onmouseenter="this.style.borderColor='{{ track.color }}';this.style.transform='translateY(-2px)'" onmouseleave="this.style.borderColor='rgba(255,255,255,0.08)';this.style.transform=''">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+        <div style="width:40px;height:40px;background:{{ track.color }}22;border-radius:10px;display:flex;align-items:center;justify-content:center;">
+          <i class="fa-solid {{ track.icon }}" style="color:{{ track.color }}"></i>
+        </div>
+        <div>
+          <div style="font-weight:700;font-size:0.9rem;">{{ track.label }}</div>
+        </div>
+      </div>
+      <form method="post" action="/start/">
+        {% csrf_token %}
+        <input type="hidden" name="track" value="{{ track.key }}" />
+        <button type="submit" class="btn btn-primary btn-full">
+          <i class="fa-solid fa-play"></i> Start Practice
+        </button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- CATEGORIES -->
+  <div class="section-header">
+    <h2><i class="fa-solid fa-layer-group" style="color:var(--accent)"></i> Practice by Category</h2>
+    <p>Focus on a specific topic area</p>
+  </div>
+  <div class="grid-3" style="margin-bottom:40px;">
+    {% for cat in categories %}
+    <div class="card card-sm" style="transition:border-color 0.2s;" onmouseenter="this.style.borderColor='var(--accent)'" onmouseleave="this.style.borderColor='rgba(255,255,255,0.08)'">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <div style="font-weight:600;font-size:0.875rem;">{{ cat.name }}</div>
+        <span class="badge badge-{{ cat.track }}">{{ cat.questions.count }} Q</span>
+      </div>
+      <form method="post" action="/start/">
+        {% csrf_token %}
+        <input type="hidden" name="track" value="{{ cat.track }}" />
+        <input type="hidden" name="category_id" value="{{ cat.id }}" />
+        <button type="submit" class="btn btn-ghost btn-full" style="font-size:0.8rem;padding:7px 14px;">
+          <i class="fa-solid fa-arrow-right"></i> Practice This
+        </button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- RECENT SESSIONS -->
+  {% if recent_sessions %}
+  <div class="section-header">
+    <h2><i class="fa-solid fa-clock-rotate-left" style="color:var(--accent)"></i> Recent Sessions</h2>
+  </div>
+  <div class="card">
+    <table style="width:100%;border-collapse:collapse;">
+      <thead>
+        <tr style="border-bottom:1px solid var(--border);color:var(--muted);font-size:0.75rem;text-transform:uppercase;letter-spacing:.05em;">
+          <th style="text-align:left;padding:8px 0;">Track</th>
+          <th style="text-align:center;padding:8px;">Score</th>
+          <th style="text-align:center;padding:8px;">Grade</th>
+          <th style="text-align:right;padding:8px 0;">Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in recent_sessions %}
+        <tr style="border-bottom:1px solid var(--border);">
+          <td style="padding:12px 0;font-size:0.875rem;">{{ s.get_track_display }}</td>
+          <td style="text-align:center;font-weight:700;color:{% if s.score_pct >= 70 %}var(--green){% elif s.score_pct >= 50 %}var(--yellow){% else %}var(--red){% endif %}">
+            {{ s.correct }}/{{ s.total_questions }} ({{ s.score_pct }}%)
+          </td>
+          <td style="text-align:center;">
+            <span style="font-weight:800;color:{% if s.score_pct >= 80 %}var(--green){% elif s.score_pct >= 60 %}var(--yellow){% else %}var(--red){% endif %}">{{ s.grade }}</span>
+          </td>
+          <td style="text-align:right;color:var(--muted);font-size:0.8rem;padding:12px 0;">
+            <a href="/results/{{ s.id }}/" style="color:var(--accent)">View →</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

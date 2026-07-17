@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}DevPrep — Interview Practice{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    :root {
+      --bg: #0f1117;
+      --bg2: #1a1d27;
+      --bg3: #22263a;
+      --border: rgba(255,255,255,0.08);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #6366f1;
+      --accent2: #8b5cf6;
+      --green: #10b981;
+      --red: #ef4444;
+      --yellow: #f59e0b;
+      --blue: #3b82f6;
+      --radius: 12px;
+      --shadow: 0 4px 24px rgba(0,0,0,0.4);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+    a { text-decoration: none; color: inherit; }
+    code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+
+    /* NAV */
+    .nav {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(15,17,23,0.95);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      display: flex; align-items: center; justify-content: space-between;
+      height: 60px;
+    }
+    .nav-brand {
+      display: flex; align-items: center; gap: 10px;
+      font-weight: 800; font-size: 1.1rem;
+      color: var(--text);
+    }
+    .nav-brand .logo-icon {
+      width: 32px; height: 32px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; color: #fff;
+    }
+    .nav-links { display: flex; align-items: center; gap: 4px; }
+    .nav-links a {
+      padding: 6px 14px; border-radius: 8px;
+      font-size: 0.875rem; font-weight: 500; color: var(--muted);
+      transition: all 0.2s;
+    }
+    .nav-links a:hover, .nav-links a.active {
+      background: var(--bg3); color: var(--text);
+    }
+
+    /* LAYOUT */
+    .page-wrap { max-width: 1200px; margin: 0 auto; padding: 32px 24px; }
+    .page-wrap-sm { max-width: 800px; margin: 0 auto; padding: 32px 24px; }
+
+    /* CARDS */
+    .card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+    .card-sm { padding: 16px; }
+
+    /* BUTTONS */
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 20px; border-radius: 8px;
+      font-weight: 600; font-size: 0.875rem;
+      border: none; cursor: pointer;
+      transition: all 0.2s; text-decoration: none;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff;
+    }
+    .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn-ghost {
+      background: var(--bg3); color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-green:hover { opacity: 0.85; }
+    .btn-red { background: var(--red); color: #fff; }
+    .btn-red:hover { opacity: 0.85; }
+    .btn-lg { padding: 14px 28px; font-size: 1rem; border-radius: 10px; }
+    .btn-full { width: 100%; justify-content: center; }
+
+    /* BADGES */
+    .badge {
+      display: inline-flex; align-items: center;
+      padding: 3px 10px; border-radius: 20px;
+      font-size: 0.75rem; font-weight: 600;
+    }
+    .badge-easy { background: rgba(16,185,129,0.15); color: var(--green); }
+    .badge-medium { background: rgba(245,158,11,0.15); color: var(--yellow); }
+    .badge-hard { background: rgba(239,68,68,0.15); color: var(--red); }
+    .badge-mcq { background: rgba(99,102,241,0.15); color: var(--accent); }
+    .badge-written { background: rgba(59,130,246,0.15); color: var(--blue); }
+    .badge-coding { background: rgba(16,185,129,0.15); color: var(--green); }
+
+    /* PROGRESS BAR */
+    .progress-bar-wrap {
+      height: 6px; background: var(--bg3);
+      border-radius: 99px; overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      border-radius: 99px;
+      transition: width 0.4s ease;
+    }
+
+    /* GRID UTILS */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    @media (max-width: 768px) {
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+      .nav-links .hide-mobile { display: none; }
+    }
+
+    /* ALERTS */
+    .alert { padding: 14px 18px; border-radius: 10px; margin-bottom: 16px; }
+    .alert-success { background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.3); color: var(--green); }
+    .alert-error { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: var(--red); }
+    .alert-info { background: rgba(99,102,241,0.1); border: 1px solid rgba(99,102,241,0.3); color: var(--accent); }
+
+    /* SECTION HEADER */
+    .section-header { margin-bottom: 24px; }
+    .section-header h2 { font-size: 1.4rem; font-weight: 700; }
+    .section-header p { color: var(--muted); margin-top: 4px; font-size: 0.9rem; }
+
+    /* STAT BOX */
+    .stat-box {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .stat-box .stat-num { font-size: 2rem; font-weight: 800; }
+    .stat-box .stat-label { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: .05em; }
+
+    /* FLASH MESSAGES */
+    .messages { list-style: none; }
+  </style>
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <nav class="nav">
+    <a href="/" class="nav-brand">
+      <div class="logo-icon"><i class="fa-solid fa-code"></i></div>
+      DevPrep
+    </a>
+    <div class="nav-links">
+      <a href="/" {% if request.resolver_match.url_name == 'dashboard' %}class="active"{% endif %}>
+        <i class="fa-solid fa-house"></i> Dashboard
+      </a>
+      <a href="/study-guide/" class="hide-mobile {% if request.resolver_match.url_name == 'study_guide' %}active{% endif %}">
+        <i class="fa-solid fa-book-open"></i> Study Guide
+      </a>
+      <form method="post" action="/start/" style="display:inline">
+        {% csrf_token %}
+        <input type="hidden" name="track" value="mixed" />
+        <button type="submit" class="btn btn-primary" style="padding:6px 14px;font-size:0.875rem">
+          <i class="fa-solid fa-play"></i> Practice Now
+        </button>
+      </form>
+    </div>
+  </nav>
+
+  {% block content %}{% endblock %}
+
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,165 @@
+{% extends 'base.html' %}
+{% block title %}Results — DevPrep{% endblock %}
+
+{% block extra_head %}
+<style>
+  .grade-ring {
+    width: 140px; height: 140px; border-radius: 50%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    border: 6px solid;
+    margin: 0 auto 16px;
+  }
+  .answer-row {
+    border-bottom: 1px solid var(--border);
+    padding: 14px 0;
+  }
+  .answer-row:last-child { border-bottom: none; }
+  .correct-indicator { color: var(--green); }
+  .wrong-indicator { color: var(--red); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-wrap-sm">
+  <!-- SCORE HEADER -->
+  <div class="card" style="text-align:center;margin-bottom:24px;padding:40px 24px;">
+    <div class="grade-ring" style="border-color:{{ grade_color }};">
+      <span style="font-size:2.5rem;font-weight:800;color:{{ grade_color }};">{{ session.grade }}</span>
+      <span style="font-size:0.9rem;color:var(--muted);">Grade</span>
+    </div>
+
+    <h1 style="font-size:1.8rem;font-weight:800;margin-bottom:8px;">
+      {% if session.score_pct >= 90 %}Outstanding! 🎉
+      {% elif session.score_pct >= 80 %}Great Work! 💪
+      {% elif session.score_pct >= 70 %}Good Job! 👍
+      {% elif session.score_pct >= 60 %}Keep Practicing! 📚
+      {% else %}Needs Improvement 🔄
+      {% endif %}
+    </h1>
+
+    <div style="font-size:2.5rem;font-weight:800;color:{{ grade_color }};margin-bottom:8px;">
+      {{ session.score_pct }}%
+    </div>
+    <p style="color:var(--muted);">{{ session.correct }} correct out of {{ session.total_questions }} questions</p>
+    <p style="color:var(--muted);font-size:0.85rem;margin-top:6px;">Track: {{ session.get_track_display }}</p>
+
+    <div style="display:flex;gap:12px;justify-content:center;margin-top:24px;flex-wrap:wrap;">
+      <form method="post" action="/start/">
+        {% csrf_token %}
+        <input type="hidden" name="track" value="{{ session.track }}" />
+        <button type="submit" class="btn btn-primary btn-lg">
+          <i class="fa-solid fa-rotate-right"></i> Practice Again
+        </button>
+      </form>
+      <a href="/" class="btn btn-ghost btn-lg">
+        <i class="fa-solid fa-house"></i> Dashboard
+      </a>
+    </div>
+  </div>
+
+  <!-- STRENGTHS / WEAKNESSES -->
+  {% if strengths or weaknesses %}
+  <div class="grid-2" style="margin-bottom:24px;">
+    {% if strengths %}
+    <div class="card">
+      <h3 style="color:var(--green);margin-bottom:14px;font-size:0.9rem;display:flex;align-items:center;gap:8px;">
+        <i class="fa-solid fa-trophy"></i> Your Strengths
+      </h3>
+      {% for p in strengths %}
+      <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:0.85rem;">
+        <span>{{ p.category.name }}</span>
+        <span style="color:var(--green);font-weight:700;">{{ p.accuracy }}%</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% if weaknesses %}
+    <div class="card">
+      <h3 style="color:var(--red);margin-bottom:14px;font-size:0.9rem;display:flex;align-items:center;gap:8px;">
+        <i class="fa-solid fa-dumbbell"></i> Focus On These
+      </h3>
+      {% for p in weaknesses %}
+      <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:0.85rem;">
+        <span>{{ p.category.name }}</span>
+        <span style="color:var(--red);font-weight:700;">{{ p.accuracy }}%</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <!-- ANSWER REVIEW -->
+  <div class="section-header">
+    <h2><i class="fa-solid fa-list-check" style="color:var(--accent)"></i> Answer Review</h2>
+    <p>Review every question with explanations</p>
+  </div>
+
+  {% for answer in answers %}
+  <div class="card" style="margin-bottom:12px;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;gap:12px;">
+      <div style="flex:1;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+          <span style="font-size:1.1rem;">
+            {% if answer.is_correct %}
+            <span class="correct-indicator"><i class="fa-solid fa-circle-check"></i></span>
+            {% else %}
+            <span class="wrong-indicator"><i class="fa-solid fa-circle-xmark"></i></span>
+            {% endif %}
+          </span>
+          <span class="badge badge-{{ answer.question.difficulty }}">{{ answer.question.difficulty|title }}</span>
+          <span class="badge badge-{{ answer.question.question_type }}">{{ answer.question.question_type }}</span>
+          <span style="font-size:0.75rem;color:var(--muted);">{{ answer.question.category.name }}</span>
+        </div>
+        <p style="font-size:0.9rem;font-weight:500;line-height:1.5;">{{ answer.question.text }}</p>
+      </div>
+    </div>
+
+    {% if answer.question.question_type == 'mcq' %}
+      {% if not answer.is_correct %}
+      <div style="font-size:0.85rem;margin-bottom:8px;">
+        <span style="color:var(--red);">Your answer: <strong>{{ answer.user_answer|upper }}</strong></span>
+        &nbsp;·&nbsp;
+        <span style="color:var(--green);">Correct: <strong>{{ answer.question.correct_option|upper }}</strong></span>
+      </div>
+      {% endif %}
+    {% elif answer.question.question_type == 'written' %}
+      {% if answer.user_answer %}
+      <div style="background:var(--bg3);border-radius:8px;padding:12px;font-size:0.83rem;margin-bottom:8px;color:var(--muted);">
+        <strong style="color:var(--text);">Your Answer:</strong> {{ answer.user_answer|truncatechars:200 }}
+      </div>
+      {% endif %}
+    {% elif answer.question.question_type == 'coding' %}
+      {% if answer.code_output %}
+      <div style="background:#0d1117;border-radius:8px;padding:10px;font-family:'JetBrains Mono',monospace;font-size:0.8rem;color:#7ee787;margin-bottom:8px;">{{ answer.code_output|truncatechars:300 }}</div>
+      {% endif %}
+    {% endif %}
+
+    {% if answer.question.explanation %}
+    <div style="background:rgba(99,102,241,0.06);border:1px solid rgba(99,102,241,0.2);border-radius:8px;padding:12px;font-size:0.83rem;color:var(--muted);">
+      <strong style="color:var(--accent);">💡 Explanation:</strong> {{ answer.question.explanation }}
+    </div>
+    {% endif %}
+
+    {% if answer.question.model_answer and answer.question.question_type != 'mcq' %}
+    <details style="margin-top:10px;">
+      <summary style="cursor:pointer;font-size:0.82rem;color:var(--accent);user-select:none;">View Model Answer</summary>
+      <div style="background:rgba(16,185,129,0.05);border-radius:8px;padding:12px;margin-top:8px;font-size:0.83rem;line-height:1.6;">
+        {% if answer.question.question_type == 'coding' %}
+        <pre style="font-family:'JetBrains Mono',monospace;white-space:pre-wrap;color:var(--text);">{{ answer.question.model_answer }}</pre>
+        {% else %}
+        {{ answer.question.model_answer }}
+        {% endif %}
+      </div>
+    </details>
+    {% endif %}
+  </div>
+  {% endfor %}
+
+  <div style="text-align:center;margin-top:32px;padding-bottom:48px;">
+    <a href="/" class="btn btn-ghost btn-lg">
+      <i class="fa-solid fa-house"></i> Back to Dashboard
+    </a>
+  </div>
+</div>
+{% endblock %}

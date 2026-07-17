@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% block title %}Study Guide — DevPrep{% endblock %}
+
+{% block extra_head %}
+<style>
+  .tab { padding: 8px 18px; border-radius: 8px; font-size: 0.875rem; font-weight: 600; cursor: pointer; border: none; background: var(--bg3); color: var(--muted); transition: all 0.2s; }
+  .tab.active { background: var(--accent); color: #fff; }
+  .q-item { border-bottom: 1px solid var(--border); padding: 16px 0; }
+  .q-item:last-child { border-bottom: none; }
+  details summary { cursor: pointer; user-select: none; font-weight: 600; font-size: 0.9rem; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+  details summary::after { content: '+'; color: var(--accent); font-size: 1.1rem; }
+  details[open] summary::after { content: '−'; }
+  details .answer { margin-top: 12px; padding: 14px; background: var(--bg3); border-radius: 8px; font-size: 0.875rem; line-height: 1.7; color: var(--muted); }
+  pre.code-block { background: #0d1117; color: #e6edf3; padding: 16px; border-radius: 8px; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; white-space: pre-wrap; margin-top: 8px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-wrap">
+  <div class="section-header" style="margin-bottom:32px;">
+    <h1 style="font-size:1.8rem;font-weight:800;">
+      <i class="fa-solid fa-book-open" style="color:var(--accent)"></i> Study Guide
+    </h1>
+    <p>All questions and model answers organized by topic</p>
+  </div>
+
+  <!-- TRACK TABS -->
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:32px;">
+    {% for t in tracks %}
+    <a href="?track={{ t.key }}" class="tab {% if t.key == current_track %}active{% endif %}">{{ t.label }}</a>
+    {% endfor %}
+  </div>
+
+  {% for cat in categories %}
+  <div class="card" style="margin-bottom:16px;">
+    <h2 style="font-size:1rem;font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:10px;">
+      <i class="fa-solid {{ cat.icon }}" style="color:var(--accent)"></i>
+      {{ cat.name }}
+      <span class="badge badge-{{ cat.track }}" style="margin-left:auto;">{{ cat.questions.count }} questions</span>
+    </h2>
+    <div style="margin-top:16px;">
+      {% for q in cat.questions.all %}
+      <div class="q-item">
+        <details>
+          <summary>
+            <span style="display:flex;align-items:center;gap:10px;flex:1;margin-right:16px;">
+              <span class="badge badge-{{ q.difficulty }}">{{ q.difficulty|title }}</span>
+              <span>{{ q.text|truncatechars:100 }}</span>
+            </span>
+          </summary>
+          <div class="answer">
+            {% if q.question_type == 'mcq' %}
+              <div style="margin-bottom:10px;">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+                  {% if q.option_a %}<div style="padding:8px;background:var(--bg2);border-radius:6px;{% if q.correct_option == 'a' %}border:1.5px solid var(--green);color:var(--green);{% endif %}">A. {{ q.option_a }}</div>{% endif %}
+                  {% if q.option_b %}<div style="padding:8px;background:var(--bg2);border-radius:6px;{% if q.correct_option == 'b' %}border:1.5px solid var(--green);color:var(--green);{% endif %}">B. {{ q.option_b }}</div>{% endif %}
+                  {% if q.option_c %}<div style="padding:8px;background:var(--bg2);border-radius:6px;{% if q.correct_option == 'c' %}border:1.5px solid var(--green);color:var(--green);{% endif %}">C. {{ q.option_c }}</div>{% endif %}
+                  {% if q.option_d %}<div style="padding:8px;background:var(--bg2);border-radius:6px;{% if q.correct_option == 'd' %}border:1.5px solid var(--green);color:var(--green);{% endif %}">D. {{ q.option_d }}</div>{% endif %}
+                </div>
+                <strong style="color:var(--green);">✓ Correct: {{ q.correct_option|upper }}</strong>
+              </div>
+            {% elif q.question_type == 'coding' %}
+              {% if q.starter_code %}
+              <div style="margin-bottom:10px;">
+                <div style="font-size:0.75rem;color:var(--muted);margin-bottom:4px;">Starter Code:</div>
+                <pre class="code-block">{{ q.starter_code }}</pre>
+              </div>
+              {% endif %}
+              {% if q.model_answer %}
+              <div style="margin-bottom:10px;">
+                <div style="font-size:0.75rem;color:var(--green);margin-bottom:4px;">Solution:</div>
+                <pre class="code-block">{{ q.model_answer }}</pre>
+              </div>
+              {% endif %}
+            {% else %}
+              <p>{{ q.model_answer }}</p>
+            {% endif %}
+            {% if q.explanation %}
+            <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:0.82rem;color:var(--accent);">
+              <strong>💡 Key Insight:</strong> {{ q.explanation }}
+            </div>
+            {% endif %}
+          </div>
+        </details>
+      </div>
+      {% empty %}
+      <p style="color:var(--muted);font-size:0.875rem;">No questions in this category yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+  {% empty %}
+  <div class="card" style="text-align:center;padding:60px 24px;color:var(--muted);">
+    <i class="fa-solid fa-circle-exclamation" style="font-size:2rem;margin-bottom:12px;"></i>
+    <p>No categories found for this track. Make sure the database is seeded.</p>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

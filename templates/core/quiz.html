@@ -1,0 +1,300 @@
+{% extends 'base.html' %}
+{% block title %}Question {{ question_num }}/{{ total }} — DevPrep{% endblock %}
+
+{% block extra_head %}
+<style>
+  .option-label {
+    display: flex; align-items: flex-start; gap: 12px;
+    background: var(--bg3);
+    border: 2px solid var(--border);
+    border-radius: 10px; padding: 14px 18px;
+    cursor: pointer; transition: border-color 0.15s, background 0.15s;
+    margin-bottom: 10px; font-size: 0.9rem;
+  }
+  .option-label:hover { border-color: var(--accent); background: rgba(99,102,241,0.06); }
+  .option-label input[type=radio] { display: none; }
+  .option-label.selected { border-color: var(--accent); background: rgba(99,102,241,0.1); }
+  .option-letter {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--bg2); border: 1.5px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 0.75rem; flex-shrink: 0;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .option-label.selected .option-letter { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #code-editor {
+    width: 100%; min-height: 280px;
+    background: #0d1117; color: #e6edf3;
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 16px; font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85rem; resize: vertical; outline: none;
+    line-height: 1.6;
+  }
+  #code-editor:focus { border-color: var(--accent); }
+  #code-output {
+    background: #0d1117; color: #7ee787;
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 16px; font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem; min-height: 80px;
+    white-space: pre-wrap; margin-top: 12px;
+  }
+  .written-area {
+    width: 100%; min-height: 160px;
+    background: var(--bg3); color: var(--text);
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px; font-family: inherit; font-size: 0.9rem;
+    resize: vertical; outline: none; line-height: 1.6;
+  }
+  .written-area:focus { border-color: var(--accent); }
+  .model-answer-box {
+    background: rgba(16,185,129,0.05);
+    border: 1px solid rgba(16,185,129,0.25);
+    border-radius: 10px; padding: 16px;
+    font-size: 0.875rem; line-height: 1.7;
+    display: none;
+  }
+  .timer { font-family: 'JetBrains Mono', monospace; font-weight: 600; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-wrap-sm">
+  <!-- PROGRESS -->
+  <div style="margin-bottom:24px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <span style="font-size:0.8rem;color:var(--muted);">Question {{ question_num }} of {{ total }}</span>
+      <span class="timer" id="timer" style="color:var(--muted);font-size:0.8rem;">0:00</span>
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" style="width:{{ progress_pct }}%"></div>
+    </div>
+  </div>
+
+  <!-- QUESTION CARD -->
+  <div class="card" style="margin-bottom:16px;">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;">
+      <span class="badge badge-{{ question.question_type }}">
+        {% if question.question_type == 'mcq' %}<i class="fa-solid fa-list"></i> Multiple Choice
+        {% elif question.question_type == 'written' %}<i class="fa-solid fa-pen"></i> Written
+        {% else %}<i class="fa-solid fa-terminal"></i> Coding Challenge
+        {% endif %}
+      </span>
+      <span class="badge badge-{{ question.difficulty }}">{{ question.difficulty|title }}</span>
+      <span style="font-size:0.75rem;color:var(--muted);margin-left:auto;">{{ question.category.name }}</span>
+    </div>
+
+    <h2 style="font-size:1.1rem;font-weight:600;line-height:1.5;margin-bottom:24px;white-space:pre-wrap;">{{ question.text }}</h2>
+
+    <form method="post" action="/quiz/{{ session.id }}/submit/" id="answer-form">
+      {% csrf_token %}
+      <input type="hidden" name="time_taken" id="time_taken_field" value="0" />
+      <input type="hidden" name="answer" id="answer_field" value="" />
+      <input type="hidden" name="self_graded" id="self_graded_field" value="false" />
+      <input type="hidden" name="code_output" id="code_output_field" value="" />
+
+      {% if question.question_type == 'mcq' %}
+        {% if question.option_a %}
+        <label class="option-label" onclick="selectOpt(this, 'a')">
+          <input type="radio" name="mcq_ans" value="a" />
+          <span class="option-letter">A</span>
+          <span>{{ question.option_a }}</span>
+        </label>
+        {% endif %}
+        {% if question.option_b %}
+        <label class="option-label" onclick="selectOpt(this, 'b')">
+          <input type="radio" name="mcq_ans" value="b" />
+          <span class="option-letter">B</span>
+          <span>{{ question.option_b }}</span>
+        </label>
+        {% endif %}
+        {% if question.option_c %}
+        <label class="option-label" onclick="selectOpt(this, 'c')">
+          <input type="radio" name="mcq_ans" value="c" />
+          <span class="option-letter">C</span>
+          <span>{{ question.option_c }}</span>
+        </label>
+        {% endif %}
+        {% if question.option_d %}
+        <label class="option-label" onclick="selectOpt(this, 'd')">
+          <input type="radio" name="mcq_ans" value="d" />
+          <span class="option-letter">D</span>
+          <span>{{ question.option_d }}</span>
+        </label>
+        {% endif %}
+
+        <div style="margin-top:20px;">
+          <button type="button" onclick="submitMCQ()" class="btn btn-primary btn-lg" style="min-width:160px;" id="submit-btn" disabled>
+            Submit Answer <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </div>
+
+      {% elif question.question_type == 'written' %}
+        <textarea class="written-area" id="written_input" placeholder="Type your answer here... (be thorough — compare with the model answer after)"></textarea>
+
+        <div style="margin-top:16px;">
+          <button type="button" onclick="revealModelAnswer()" class="btn btn-ghost" id="reveal-btn">
+            <i class="fa-solid fa-lightbulb"></i> Show Model Answer
+          </button>
+        </div>
+
+        <div class="model-answer-box" id="model-answer" style="margin-top:16px;">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;color:var(--green);font-weight:600;font-size:0.8rem;">
+            <i class="fa-solid fa-check-circle"></i> Model Answer
+          </div>
+          <p style="color:var(--text);">{{ question.model_answer }}</p>
+          {% if question.explanation %}
+          <div style="margin-top:12px;padding-top:12px;border-top:1px solid rgba(16,185,129,0.2);color:var(--muted);font-size:0.82rem;">
+            <strong>Tip:</strong> {{ question.explanation }}
+          </div>
+          {% endif %}
+
+          <div style="margin-top:16px;display:flex;gap:10px;">
+            <button type="button" onclick="selfGrade(true)" class="btn btn-green">
+              <i class="fa-solid fa-check"></i> I Got It Right
+            </button>
+            <button type="button" onclick="selfGrade(false)" class="btn btn-red">
+              <i class="fa-solid fa-x"></i> I Need More Practice
+            </button>
+          </div>
+        </div>
+
+      {% else %}
+        <!-- CODING CHALLENGE -->
+        {% if question.starter_code %}
+        <div style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:0.75rem;color:var(--muted);font-family:'JetBrains Mono',monospace;">Python 3</span>
+          <button type="button" onclick="resetCode()" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:0.75rem;">
+            <i class="fa-solid fa-rotate-left"></i> Reset
+          </button>
+        </div>
+        <textarea id="code-editor">{{ question.starter_code }}</textarea>
+        {% else %}
+        <textarea id="code-editor" placeholder="Write your Python solution here..."></textarea>
+        {% endif %}
+
+        <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;">
+          <button type="button" onclick="runCode()" class="btn btn-green" id="run-btn">
+            <i class="fa-solid fa-play"></i> Run Code
+          </button>
+          <button type="button" onclick="showHint()" class="btn btn-ghost" {% if not question.model_answer %}disabled{% endif %}>
+            <i class="fa-solid fa-lightbulb"></i> Show Solution
+          </button>
+        </div>
+
+        <div id="code-output" style="display:none;"></div>
+
+        {% if question.expected_output %}
+        <div style="margin-top:12px;background:var(--bg3);border-radius:10px;padding:14px;">
+          <div style="font-size:0.75rem;color:var(--muted);margin-bottom:6px;">Expected Output:</div>
+          <pre style="font-family:'JetBrains Mono',monospace;font-size:0.82rem;color:var(--green);">{{ question.expected_output }}</pre>
+        </div>
+        {% endif %}
+
+        <div class="model-answer-box" id="solution-box" style="margin-top:16px;">
+          <div style="color:var(--green);font-weight:600;font-size:0.8rem;margin-bottom:10px;">
+            <i class="fa-solid fa-code"></i> Solution
+          </div>
+          <pre style="font-family:'JetBrains Mono',monospace;font-size:0.82rem;color:var(--text);white-space:pre-wrap;">{{ question.model_answer }}</pre>
+          {% if question.explanation %}
+          <div style="margin-top:12px;padding-top:12px;border-top:1px solid rgba(16,185,129,0.2);color:var(--muted);font-size:0.82rem;">
+            <strong>Explanation:</strong> {{ question.explanation }}
+          </div>
+          {% endif %}
+        </div>
+
+        <div style="margin-top:16px;display:flex;gap:10px;" id="grade-coding-btns" style="display:none;">
+          <button type="button" onclick="selfGrade(true)" class="btn btn-green">
+            <i class="fa-solid fa-check"></i> My Solution Works
+          </button>
+          <button type="button" onclick="selfGrade(false)" class="btn btn-red">
+            <i class="fa-solid fa-x"></i> Needs More Work
+          </button>
+        </div>
+      {% endif %}
+
+    </form>
+  </div>
+
+  <!-- HINTS -->
+  {% if question.hints %}
+  <div style="text-align:center;margin-top:8px;">
+    <button onclick="document.getElementById('hint-box').style.display='block';this.style.display='none'" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:0.8rem;">
+      <i class="fa-solid fa-circle-info"></i> Show Hint
+    </button>
+    <div id="hint-box" style="display:none;" class="alert alert-info">{{ question.hints }}</div>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+  const STARTER_CODE = {{ question.starter_code|default:""|escapejs|safe|default:'""' }};
+  let elapsed = 0;
+  const timerEl = document.getElementById('timer');
+  setInterval(() => {
+    elapsed++;
+    const m = Math.floor(elapsed / 60), s = elapsed % 60;
+    timerEl.textContent = m + ':' + String(s).padStart(2, '0');
+    document.getElementById('time_taken_field').value = elapsed;
+  }, 1000);
+
+  function selectOpt(label, val) {
+    document.querySelectorAll('.option-label').forEach(l => l.classList.remove('selected'));
+    label.classList.add('selected');
+    document.getElementById('answer_field').value = val;
+    document.getElementById('submit-btn').disabled = false;
+  }
+
+  function submitMCQ() {
+    const val = document.getElementById('answer_field').value;
+    if (!val) return;
+    document.getElementById('answer-form').submit();
+  }
+
+  function revealModelAnswer() {
+    const written = document.getElementById('written_input').value.trim();
+    document.getElementById('answer_field').value = written;
+    document.getElementById('model-answer').style.display = 'block';
+    document.getElementById('reveal-btn').style.display = 'none';
+  }
+
+  function selfGrade(correct) {
+    document.getElementById('self_graded_field').value = correct ? 'true' : 'false';
+    document.getElementById('answer-form').submit();
+  }
+
+  function resetCode() {
+    document.getElementById('code-editor').value = `{{ question.starter_code|escapejs }}`;
+  }
+
+  async function runCode() {
+    const code = document.getElementById('code-editor').value;
+    const btn = document.getElementById('run-btn');
+    const out = document.getElementById('code-output');
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Running...';
+    btn.disabled = true;
+    out.style.display = 'block';
+    out.textContent = 'Running...';
+
+    try {
+      const resp = await fetch('/run-code/', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}'},
+        body: JSON.stringify({code})
+      });
+      const data = await resp.json();
+      out.textContent = data.output || data.error || '(no output)';
+      document.getElementById('code_output_field').value = data.output || '';
+      document.getElementById('grade-coding-btns').style.display = 'flex';
+    } catch(e) {
+      out.textContent = 'Error: ' + e.message;
+    }
+    btn.innerHTML = '<i class="fa-solid fa-play"></i> Run Code';
+    btn.disabled = false;
+  }
+
+  function showHint() {
+    document.getElementById('solution-box').style.display = 'block';
+    document.getElementById('grade-coding-btns').style.display = 'flex';
+  }
+</script>
+{% endblock %}
